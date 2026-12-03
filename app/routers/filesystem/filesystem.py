@@ -5,7 +5,7 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 import base64
-from fastapi import Depends, HTTPException, status, Request, File, UploadFile
+from fastapi import Depends, HTTPException, status, Request, File, Query, UploadFile
 from ...types.hal import OPERATION_RELATIONS
 from ...types.http import forbidExtraQueryParams
 from ...types.user import User
@@ -562,6 +562,7 @@ async def post_upload(
     resource_id: str,
     request: Request,
     path: str,
+    mode: str | None = Query(default=None, pattern=models.MODE_PATTERN, description=models.CREATE_MODE_DESCRIPTION, examples=["600"]),
     file: UploadFile = File(description="File to be uploaded as `multipart/form-data`"),
     user: User = Depends(router.current_user),
 ) -> task_models.TaskSubmitResponse:
@@ -574,15 +575,17 @@ async def post_upload(
             detail="File to upload is too large.",
         )
 
+    args = {"path": path, "content": base64.b64encode(raw_content).decode("utf-8")}
+    # Only forwarded when requested, so adapters written before `mode` existed keep working.
+    if mode is not None:
+        args["mode"] = mode
+
     return await router.task_adapter.put_task(
         user=user,
         resource=resource,
         task=task_models.TaskCommand(
             router=router.get_router_name(),
             command="upload",
-            args={
-                "path": path,
-                "content": base64.b64encode(raw_content).decode("utf-8"),
-            },
+            args=args,
         ),
     )
