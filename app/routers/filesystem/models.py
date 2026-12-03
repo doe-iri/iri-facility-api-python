@@ -30,6 +30,12 @@ EXACTLY_ONE_OF_BYTES_OR_LINES = [
 ]
 
 
+# Octal permission bits, 3 or 4 digits (e.g. "600", "0750", "2775").
+MODE_PATTERN = r"^[0-7]{3,4}$"
+CREATE_MODE_DESCRIPTION = ("Octal permission bits applied at creation time, before any content is written, so the new entry is never "
+                           "visible with looser permissions. Optional: when not provided the site's default (typically umask-derived) applies.")
+
+
 class ContentUnit(str, Enum):
     """Defines the unit of content for file operations."""
     lines = "lines"
@@ -180,7 +186,8 @@ class PutFileUploadResponse(BaseModel):
 class PostMakeDirRequest(FilesystemRequestBase):
     """Represents a request to create a directory."""
     parent: bool = Field(default=False, description="If set to `true` creates all its parent directories if they do not already exist", example=True)
-    model_config = {"json_schema_extra": {"examples": [{"path": "/home/user/dir/newdir", "parent": "true"}]}}
+    mode: str | None = Field(default=None, pattern=MODE_PATTERN, description=f"{CREATE_MODE_DESCRIPTION} With `parent=true` it applies to the final directory only, as in `mkdir -p -m`.", example="700")
+    model_config = {"json_schema_extra": {"examples": [{"path": "/home/user/dir/newdir", "parent": "true", "mode": "700"}]}}
 
 
 class PostFileSymlinkRequest(FilesystemRequestBase):
@@ -215,6 +222,7 @@ class PostCompressRequest(FilesystemRequestBase):
     match_pattern: str|None = Field(default=None, description="Regex pattern to filter files to compress", example=".*\\.txt$")
     dereference: bool = Field(default=False, description="If set to `true`, it follows symbolic links and archive the files they point to instead of the links themselves.", example=True)
     compression: CompressionTypeValue = Field(default=CompressionType.gzip, description="DOE IRI URN for the compression type (urn:doe-iri:compression:<type>).", example=CompressionType.gzip)
+    mode: str | None = Field(default=None, pattern=MODE_PATTERN, description=f"{CREATE_MODE_DESCRIPTION} Applies to the archive file at `target_path`.", example="600")
     model_config = {
         "json_schema_extra": {
             "examples": [
@@ -224,6 +232,7 @@ class PostCompressRequest(FilesystemRequestBase):
                     "match_pattern": "*./[ab].*\\.txt",
                     "dereference": "true",
                     "compression": CompressionType.none,
+                    "mode": "600",
                 }
             ]
         }
