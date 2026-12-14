@@ -213,7 +213,7 @@ class PostCompressRequest(FilesystemRequestBase):
     """Represents a request to compress a file."""
     target_path: str = Field(..., description="Path to the compressed file", examples=["/home/user/file.tar.gz"])
     match_pattern: str|None = Field(default=None, description="Regex pattern to filter files to compress", examples=[".*\\.txt$"])
-    dereference: bool = Field(default=False, description="If set to `true`, it follows symbolic links and archive the files they point to instead of the links themselves.", examples=[True])
+    dereference: bool = Field(default=False, description="If set to `true`, it follows symbolic links and archives the files they point to instead of the links themselves.", examples=[True])
     compression: CompressionTypeValue = Field(default=CompressionType.gzip, description="DOE IRI URN for the compression type (urn:doe-iri:compression:<type>).")
     model_config = {
         "json_schema_extra": {
