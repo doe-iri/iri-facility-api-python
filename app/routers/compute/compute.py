@@ -1,6 +1,6 @@
 """Compute resource API router"""
 
-from fastapi import Depends, Header, Query, Request, status
+from fastapi import Depends, Header, HTTPException, Query, Request, status
 
 from ...idempotency import build_body_hash, build_cache_key, run_with_idempotency
 from ...types.hal import OPERATION_RELATIONS
@@ -10,7 +10,8 @@ from ...types.user import User
 from .. import iri_router
 from ..error_handlers import DEFAULT_RESPONSES
 from ..iri_meta import iri_meta_dict
-from ..status.status import router as status_router, models as status_models
+from ..status.status import models as status_models
+from ..status.status import router as status_router
 from . import facility_adapter, models
 
 router = iri_router.IriRouter(
@@ -18,6 +19,24 @@ router = iri_router.IriRouter(
     prefix="/compute",
     tags=["compute"],
 )
+
+
+async def _get_resource(resource_id: str) -> status_models.Resource:
+    """Look up the compute Resource; Job links need it, so an unknown id is a 404."""
+    resource = await status_router.adapter.get_resource(resource_id)
+    if not resource:
+        raise HTTPException(status_code=404, detail="Resource not found")
+    return resource
+
+
+def _bind_job_resource(job: models.Job, resource: status_models.Resource) -> models.Job:
+    """Attach the non-serialized Resource context required for bound Job links."""
+    return job.model_copy(
+        update={
+            "resource_id": resource.id,
+            "compute_operations": resource.compute_operations,
+        }
+    )
 
 
 @router.get(
@@ -64,16 +83,21 @@ async def submit_job(
 
     This command will attempt to submit a job and return its id.
     """
-    resource = await status_router.adapter.get_resource(resource_id)
+    resource = await _get_resource(resource_id)
+
+    # Bind inside the callable: run_with_idempotency serializes and caches the result.
+    async def submit() -> models.Job:
+        job = await router.adapter.submit_job(resource=resource, user=user, job_spec=job_spec)
+        return _bind_job_resource(job, resource)
 
     if idempotency_key:
         return await run_with_idempotency(
             request.app.state.idempotency_store,
             build_cache_key(user.id, idempotency_key, "submit_job"),
             build_body_hash(job_spec.model_dump()),
-            lambda: router.adapter.submit_job(resource=resource, user=user, job_spec=job_spec),
+            submit,
         )
-    return await router.adapter.submit_job(resource=resource, user=user, job_spec=job_spec)
+    return await submit()
 
 
 @router.put(
@@ -101,16 +125,20 @@ async def update_job(
     - **job_request**: a PSIJ job spec as defined <a href="https://exaworks.org/psij-python/docs/v/0.9.11/.generated/tree.html#jobspec">here</a>
     - **Idempotency-Key**: optional client-generated UUID. Same semantics as submit_job.
     """
-    resource = await status_router.adapter.get_resource(resource_id)
+    resource = await _get_resource(resource_id)
+
+    async def update() -> models.Job:
+        job = await router.adapter.update_job(resource=resource, user=user, job_spec=job_spec, job_id=job_id)
+        return _bind_job_resource(job, resource)
 
     if idempotency_key:
         return await run_with_idempotency(
             request.app.state.idempotency_store,
             build_cache_key(user.id, idempotency_key, f"update_job:{job_id}"),
             build_body_hash(job_spec.model_dump()),
-            lambda: router.adapter.update_job(resource=resource, user=user, job_spec=job_spec, job_id=job_id),
+            update,
         )
-    return await router.adapter.update_job(resource=resource, user=user, job_spec=job_spec, job_id=job_id)
+    return await update()
 
 
 @router.get(
@@ -133,11 +161,16 @@ async def get_job_status(
     """Get a job's status"""
     # look up the resource (todo: maybe ensure it's available)
     # This could be done via slurm (in the adapter) or via psij's "attach" (https://exaworks.org/psij-python/docs/v/0.9.11/user_guide.html#detaching-and-attaching-jobs)
-    resource = await status_router.adapter.get_resource(resource_id)
+    resource = await _get_resource(resource_id)
 
-    job = await router.adapter.get_job(resource=resource, user=user, job_id=job_id, historical=historical, include_spec=include_spec)
-
-    return job
+    job = await router.adapter.get_job(
+        resource=resource,
+        user=user,
+        job_id=job_id,
+        historical=historical,
+        include_spec=include_spec,
+    )
+    return _bind_job_resource(job, resource)
 
 
 @router.post(
@@ -162,11 +195,18 @@ async def get_job_statuses(
     """Get multiple jobs' statuses"""
     # look up the resource (todo: maybe ensure it's available)
     # This could be done via slurm (in the adapter) or via psij's "attach" (https://exaworks.org/psij-python/docs/v/0.9.11/user_guide.html#detaching-and-attaching-jobs)
-    resource = await status_router.adapter.get_resource(resource_id)
+    resource = await _get_resource(resource_id)
 
-    jobs = await router.adapter.get_jobs(resource=resource, user=user, offset=offset, limit=limit, filters=filters, historical=historical, include_spec=include_spec)
-
-    return jobs
+    jobs = await router.adapter.get_jobs(
+        resource=resource,
+        user=user,
+        offset=offset,
+        limit=limit,
+        filters=filters,
+        historical=historical,
+        include_spec=include_spec,
+    )
+    return [_bind_job_resource(job, resource) for job in jobs]
 
 
 @router.delete(
