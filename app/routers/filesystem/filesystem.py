@@ -566,7 +566,8 @@ async def post_upload(
     user: User = Depends(router.current_user),
 ) -> task_models.TaskSubmitResponse:
     resource = await _user_resource(resource_id, user)
-    raw_content = file.file.read()
+    # Read one byte past the limit so an oversized file is detected without buffering all of it.
+    raw_content = await file.read(facility_adapter.OPS_SIZE_LIMIT + 1)
 
     if len(raw_content) > facility_adapter.OPS_SIZE_LIMIT:
         raise HTTPException(

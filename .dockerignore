@@ -1,2 +1,5 @@
 .venv/
 .env
+local.env
+iri_sandbox/
+.git/
