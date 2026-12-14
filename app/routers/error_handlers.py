@@ -328,6 +328,7 @@ DEFAULT_RESPONSES = {
     400: {
         "description": "Invalid request parameters",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_400}},
     },
     401: {
         "description": "Unauthorized",
@@ -338,15 +339,18 @@ DEFAULT_RESPONSES = {
             }
         },
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_401}},
 
     },
     403: {
         "description": "Forbidden",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_403}},
     },
     404: {
         "description": "Not Found",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_404}},
     },
     405: {
         "description": "Method Not Allowed",
@@ -357,30 +361,37 @@ DEFAULT_RESPONSES = {
             }
         },
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_405}},
     },
     409: {
         "description": "Conflict",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_409}},
     },
     422: {
         "description": "Unprocessable Entity",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_422}},
     },
     500: {
         "description": "Internal Server Error",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_500}},
     },
     501: {
         "description": "Not Implemented",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_501}},
     },
     503: {
         "description": "Service Unavailable",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_503}},
     },
     504: {
         "description": "Gateway Timeout",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_504}},
     },
     304: {"description": "Not Modified"},
 }
