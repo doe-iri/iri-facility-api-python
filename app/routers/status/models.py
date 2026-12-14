@@ -18,7 +18,9 @@ from ...types.hal import (
     ComputeOperation,
     build_hal_link,
 )
-from ...types.scalars import ResourceType, ResourceTypeValue, urn_has_complete_prefix, validate_doe_iri_urn
+
+# ResourceType is re-exported: status.py and adapters use status.models.ResourceType.
+from ...types.scalars import ResourceType, ResourceTypeValue, urn_has_complete_prefix, validate_doe_iri_urn  # noqa: F401  # pylint: disable=unused-import
 
 LOGGER = get_stream_logger(__name__)
 
@@ -96,11 +98,11 @@ class Resource(NamedObject):
         """Return the API path for this resource."""
         return f"/status/resources/{self.id}"
 
-    site_id: str = Field(..., description="The site identifier this resource is located at", exclude=True, example="site-1")
+    site_id: str = Field(..., description="The site identifier this resource is located at", exclude=True, examples=["site-1"])
     capability_ids: list[str] = Field(default_factory=list, exclude=True)
-    group: str|None = Field(default=None, description="Logical grouping of the resource", example="frontend")
-    current_status: Status|None = Field(default=None, description="The current status comes from the status of the last event for this resource", example="up")
-    resource_type: ResourceTypeValue = Field(..., description="DOE IRI URN for the resource type", example=ResourceType.service)
+    group: str|None = Field(default=None, description="Logical grouping of the resource", examples=["frontend"])
+    current_status: Status|None = Field(default=None, description="The current status comes from the status of the last event for this resource", examples=["up"])
+    resource_type: ResourceTypeValue = Field(..., description="DOE IRI URN for the resource type")
     supported_endpoints: list[Endpoint] = Field(default_factory=list, description="a list of endpoints where this resource can be used")
     compute_operations: list[ComputeOperation] = Field(
         default_factory=list,
@@ -235,10 +237,10 @@ class Event(NamedObject):
     def _norm_dt_field(cls, v):
         return cls.normalize_dt(v)
 
-    occurred_at: datetime.datetime = Field(..., description="Timestamp when the event occurred", example="2026-02-21T12:00:00Z")
-    status: Status = Field(..., description="Status of the resource at the time of the event", example="down")
-    resource_id: str = Field(..., exclude=True, description="Identifier of the affected resource", example="res-1")
-    incident_id: str|None = Field(default=None, exclude=True, description="Identifier of the related incident", example="inc-1")
+    occurred_at: datetime.datetime = Field(..., description="Timestamp when the event occurred", examples=["2026-02-21T12:00:00Z"])
+    status: Status = Field(..., description="Status of the resource at the time of the event", examples=["down"])
+    resource_id: str = Field(..., exclude=True, description="Identifier of the affected resource", examples=["res-1"])
+    incident_id: str|None = Field(default=None, exclude=True, description="Identifier of the related incident", examples=["inc-1"])
 
     @computed_field(description="The resource belonging to this event")
     @property
@@ -314,13 +316,13 @@ class Incident(NamedObject):
     def _norm_dt_field(cls, v):
         return cls.normalize_dt(v)
 
-    status: Status = Field(..., description="Current status of the incident", example="degraded")
+    status: Status = Field(..., description="Current status of the incident", examples=["degraded"])
     resource_ids: list[str] = Field(default_factory=list, exclude=True)
     event_ids: list[str] = Field(default_factory=list, exclude=True)
-    start: datetime.datetime = Field(..., description="Incident start time", example="2026-02-21T12:00:00Z")
-    end: datetime.datetime|None = Field(default=None, description="Incident end time", example="2026-02-21T14:00:00Z")
-    type: IncidentType = Field(..., description="Type of incident", example="planned")
-    resolution: Resolution = Field(..., description="Resolution status of the incident", example="pending")
+    start: datetime.datetime = Field(..., description="Incident start time", examples=["2026-02-21T12:00:00Z"])
+    end: datetime.datetime|None = Field(default=None, description="Incident end time", examples=["2026-02-21T14:00:00Z"])
+    type: IncidentType = Field(..., description="Type of incident", examples=["planned"])
+    resolution: Resolution = Field(..., description="Resolution status of the incident", examples=["pending"])
 
     @computed_field(description="The list of past events in this incident")
     @property

@@ -92,6 +92,8 @@ OPENTELEMETRY_ENABLED=true OPENTELEMETRY_DEBUG=true
 
 Links to data, created by this api, will concatenate these values producing links, eg: `https://iri.myfacility.com/my_api_prefix/my_api_url/projects/123`
 
+- `OPS_SIZE_LIMIT`: largest file, in bytes, that `filesystem/upload`, `view` and `download` handle. Defaults to 5 MiB. It also sets the request body limit for every endpoint (`OPS_SIZE_LIMIT` + 64 KiB for multipart overhead), which applies before authentication; larger bodies get a 413.
+
 - `IRI_API_PARAMS`: as described above, this is a way to customize the API meta-data
 - `IRI_API_ADAPTER_*`: these values specify the business logic for the per-api-group implementation of a facility_adapter. For example: `IRI_API_ADAPTER_status=myfacility.MyFacilityStatusAdapter` would load the implementation of the `app.routers.status.facility_adapter.FacilityAdapter` abstract class to handle the `status` business logic for your facility.
 
@@ -130,7 +132,9 @@ The demo adapter's [`DemoAuthMixin`](https://github.com/doe-iri/iri-facility-api
 
 ### AmSC authentication
 
-Optional, off by default. When enabled, `IriRouter.current_user` validates an AmSC Keycard bearer token (RIG audience-scopes it to this facility before forwarding it) *before* falling back to the facility-specific auth path above: JWKS signature/issuer/audience/expiry verification, a DNSBL revocation check, an optional Ping userinfo freshness check, and mapping the tokens active `amsc_project_context` claim to a local facility username via a JSON file. See [`app/amsc_auth.py`](app/amsc_auth.py) for the implementation details
+Optional, off by default. When enabled, `IriRouter.current_user` validates an AmSC Keycard bearer token (RIG audience-scopes it to this facility before forwarding it) *before* falling back to the facility-specific auth path above: JWKS signature/issuer/audience/expiry verification, a DNSBL revocation check, an optional Ping userinfo freshness check, and mapping the tokens active `amsc_project_context` claim to a local facility username via a JSON file. See [`app/amsc_auth.py`](app/amsc_auth.py) for the implementation details.
+
+Only a token that fails the signature, issuer or expiry check falls back to facility-specific auth. Once a token passes those checks it is an AmSC token, and any later failure (audience, missing claims, revocation, userinfo, project mapping, `allowed_sub`) is a 401 with no fallback.
 
 | Variable | Default | Description |
 |---|---|---|

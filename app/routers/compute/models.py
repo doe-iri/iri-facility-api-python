@@ -13,13 +13,13 @@ class ResourceSpec(IRIBaseModel):
     Specification of computational resources required for a job.
     """
 
-    node_count: int|None = Field(default=None, ge=1, description="Number of compute nodes to allocate", example=2)
-    process_count: int|None = Field(default=None, ge=1, description="Total number of processes to launch", example=64)
-    processes_per_node: int|None = Field(default=None, ge=1, description="Number of processes to launch per node", example=32)
-    cpu_cores_per_process: int|None = Field(default=None, ge=1, description="Number of CPU cores to allocate per process", example=2)
-    gpu_cores_per_process: int|None = Field(default=None, ge=1, description="Number of GPU cores to allocate per process", example=1)
-    exclusive_node_use: StrictBool = Field(default=True, description="Whether to request exclusive use of allocated nodes", example=True)
-    memory: int|None = Field(default=None, ge=1, description="Amount of memory to allocate in bytes", example=17179869184)
+    node_count: int|None = Field(default=None, ge=1, description="Number of compute nodes to allocate", examples=[2])
+    process_count: int|None = Field(default=None, ge=1, description="Total number of processes to launch", examples=[64])
+    processes_per_node: int|None = Field(default=None, ge=1, description="Number of processes to launch per node", examples=[32])
+    cpu_cores_per_process: int|None = Field(default=None, ge=1, description="Number of CPU cores to allocate per process", examples=[2])
+    gpu_cores_per_process: int|None = Field(default=None, ge=1, description="Number of GPU cores to allocate per process", examples=[1])
+    exclusive_node_use: StrictBool = Field(default=True, description="Whether to request exclusive use of allocated nodes", examples=[True])
+    memory: int|None = Field(default=None, ge=1, description="Amount of memory to allocate in bytes", examples=[17179869184])
 
 
 class JobAttributes(IRIBaseModel):
@@ -28,15 +28,15 @@ class JobAttributes(IRIBaseModel):
     """
 
     duration: int|None = Field(default=None, description="Duration in seconds", ge=1, examples=[30, 60, 120])
-    queue_name: str|None = Field(default=None, min_length=1, description="Name of the queue or partition to submit the job to", example="debug")
+    queue_name: str|None = Field(default=None, min_length=1, description="Name of the queue or partition to submit the job to", examples=["debug"])
     account: str|None = Field(
         default=None,
         min_length=1,
         description="Account or project to charge for resource usage.",
-        example="proj123",
+        examples=["proj123"],
     )
-    reservation_id: str|None = Field(default=None, min_length=1, description="ID of a reservation to use for the job", example="resv-42")
-    custom_attributes: dict[str, str] = Field(default_factory=dict, description="Custom scheduler-specific attributes as key-value pairs", example={"constraint": "gpu"})
+    reservation_id: str|None = Field(default=None, min_length=1, description="ID of a reservation to use for the job", examples=["resv-42"])
+    custom_attributes: dict[str, str] = Field(default_factory=dict, description="Custom scheduler-specific attributes as key-value pairs", examples=[{"constraint": "gpu"}])
 
 
 class VolumeMount(IRIBaseModel):
@@ -44,9 +44,9 @@ class VolumeMount(IRIBaseModel):
     Represents a volume mount for a container.
     """
 
-    source: str = Field(min_length=1, description="The source path on the host system to mount", example="/data/project")
-    target: str = Field(min_length=1, description="The target path inside the container where the volume will be mounted", example="/mnt/data")
-    read_only: StrictBool = Field(default=True, description="Whether the mount should be read-only", example=True)
+    source: str = Field(min_length=1, description="The source path on the host system to mount", examples=["/data/project"])
+    target: str = Field(min_length=1, description="The target path inside the container where the volume will be mounted", examples=["/mnt/data"])
+    read_only: StrictBool = Field(default=True, description="Whether the mount should be read-only", examples=[True])
 
 
 class Container(IRIBaseModel):
@@ -59,7 +59,7 @@ class Container(IRIBaseModel):
     host networking.
     """
 
-    image: str = Field(min_length=1, description="The container image to use (e.g., 'docker.io/library/ubuntu:latest')", example="docker.io/library/ubuntu:latest")
+    image: str = Field(min_length=1, description="The container image to use (e.g., 'docker.io/library/ubuntu:latest')", examples=["docker.io/library/ubuntu:latest"])
     volume_mounts: list[VolumeMount] = Field(default_factory=list, description="List of volume mounts for the container")
 
 
@@ -72,26 +72,26 @@ class JobSpec(IRIBaseModel):
     executable: str|None = Field(default=None,
                                  min_length=1,
                                  description="Path to the executable to run. If container is specified, this will be used as the entrypoint to the container.",
-                                 example="/usr/bin/python")
+                                 examples=["/usr/bin/python"])
     container: Container|None = Field(default=None, description="Container specification for containerized execution")
-    arguments: list[str] = Field(default_factory=list, description="Command-line arguments to pass to the executable or container", example=["-n", "100"])
-    directory: str|None = Field(default=None, min_length=1, description="Working directory for the job", example="/home/user/work")
-    name: str|None = Field(default=None, min_length=1, description="Name of the job", example="my-job")
-    inherit_environment: StrictBool = Field(default=True, description="Whether to inherit the environment variables from the submission environment", example=True)
+    arguments: list[str] = Field(default_factory=list, description="Command-line arguments to pass to the executable or container", examples=[["-n", "100"]])
+    directory: str|None = Field(default=None, min_length=1, description="Working directory for the job", examples=["/home/user/work"])
+    name: str|None = Field(default=None, min_length=1, description="Name of the job", examples=["my-job"])
+    inherit_environment: StrictBool = Field(default=True, description="Whether to inherit the environment variables from the submission environment", examples=[True])
     environment: dict[str, str] = Field(default_factory=dict,
                                         description="Environment variables to set for the job. If container is specified, these will be set inside the container.",
-                                        example={"OMP_NUM_THREADS": "4"})
-    stdin_path: str|None = Field(default=None, min_length=1, description="Path to file to use as standard input", example="/home/user/input.txt")
-    stdout_path: str|None = Field(default=None, min_length=1, description="Path to file to write standard output", example="/home/user/output.txt")
-    stderr_path: str|None = Field(default=None, min_length=1, description="Path to file to write standard error", example="/home/user/error.txt")
+                                        examples=[{"OMP_NUM_THREADS": "4"}])
+    stdin_path: str|None = Field(default=None, min_length=1, description="Path to file to use as standard input", examples=["/home/user/input.txt"])
+    stdout_path: str|None = Field(default=None, min_length=1, description="Path to file to write standard output", examples=["/home/user/output.txt"])
+    stderr_path: str|None = Field(default=None, min_length=1, description="Path to file to write standard error", examples=["/home/user/error.txt"])
     resources: ResourceSpec|None = Field(default=None, description="Resource requirements for the job")
     attributes: JobAttributes|None = Field(
         default=None,
         description="Additional job attributes such as duration, queue, and account.",
     )
-    pre_launch: str|None = Field(default=None, min_length=1, description="Script or commands to run before launching the job", example="module load cuda")
-    post_launch: str|None = Field(default=None, min_length=1, description="Script or commands to run after the job completes", example="echo done")
-    launcher: str|None = Field(default=None, min_length=1, description="Job launcher to use (e.g., 'mpirun', 'srun')", example="srun")
+    pre_launch: str|None = Field(default=None, min_length=1, description="Script or commands to run before launching the job", examples=["module load cuda"])
+    post_launch: str|None = Field(default=None, min_length=1, description="Script or commands to run after the job completes", examples=["echo done"])
+    launcher: str|None = Field(default=None, min_length=1, description="Job launcher to use (e.g., 'mpirun', 'srun')", examples=["srun"])
 
 
 class JobState(str, Enum):
@@ -135,16 +135,16 @@ class JobState(str, Enum):
 
 class JobStatus(IRIBaseModel):
     """Represents the status of a job."""
-    state: JobState = Field(..., description="Current state of the job", example="queued")
-    time: float|None = Field(default=None, description="Timestamp associated with the status (seconds since epoch)", example=1708531200.0)
-    message: str|None = Field(default=None, description="Human-readable status message", example="Job is waiting in queue")
-    exit_code: int|None = Field(default=None, description="Process exit code if the job has finished", example=0)
+    state: JobState = Field(..., description="Current state of the job", examples=["queued"])
+    time: float|None = Field(default=None, description="Timestamp associated with the status (seconds since epoch)", examples=[1708531200.0])
+    message: str|None = Field(default=None, description="Human-readable status message", examples=["Job is waiting in queue"])
+    exit_code: int|None = Field(default=None, description="Process exit code if the job has finished", examples=[0])
     meta_data: dict[str, object]|None = Field(default=None, description="Backend-specific metadata associated with the job status")
 
 
 class Job(IRIBaseModel):
     """Represents a job in the system."""
-    id: str = Field(..., description="Unique identifier of the job", example="job-12345")
+    id: str = Field(..., description="Unique identifier of the job", examples=["job-12345"])
     resource_id: str|None = Field(
         default=None,
         exclude=True,

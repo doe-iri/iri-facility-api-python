@@ -70,9 +70,9 @@ def forbidExtraQueryParams(*allowedParams: str, multiParams: set[str] | None = N
 
         for key, values in parsed.items():
             if key not in allowed:
-                raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=[{"type": "extra_forbidden", "loc": ["query", key], "msg": f"Unexpected query parameter: {key}"}])
+                raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=[{"type": "extra_forbidden", "loc": ["query", key], "msg": f"Unexpected query parameter: {key}"}])
 
             if len(values) > 1 and key not in multiParams:
-                raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=[{"type": "duplicate_forbidden", "loc": ["query", key], "msg": f"Duplicate query parameter: {key}"}])
+                raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=[{"type": "duplicate_forbidden", "loc": ["query", key], "msg": f"Duplicate query parameter: {key}"}])
 
     return checker

@@ -13,23 +13,25 @@ from ...types.hal import (
     PROFILE_ACCOUNT_USER_ALLOCATION,
     build_hal_link,
 )
-from ...types.scalars import AllocationUnit, AllocationUnitValue
+
+# AllocationUnit is re-exported: adapters import it as account.models.AllocationUnit.
+from ...types.scalars import AllocationUnit, AllocationUnitValue  # noqa: F401  # pylint: disable=unused-import
 
 
 class Project(IRIBaseModel):
     """A project and its users at a facility"""
 
-    id: str = Field(..., description="Unique identifier of the project.", example="proj-abc123")
-    name: str = Field(..., description="Human-readable name of the project.", example="Climate Simulation")
-    description: str = Field(..., description="Detailed description of the project.", example="Research project studying atmospheric dynamics.")
-    user_ids: list[str] = Field(..., description="List of user identifiers participating in the project.", example=["user-123", "user-456"])
+    id: str = Field(..., description="Unique identifier of the project.", examples=["proj-abc123"])
+    name: str = Field(..., description="Human-readable name of the project.", examples=["Climate Simulation"])
+    description: str = Field(..., description="Detailed description of the project.", examples=["Research project studying atmospheric dynamics."])
+    user_ids: list[str] = Field(..., description="List of user identifiers participating in the project.", examples=[["user-123", "user-456"]])
 
     @field_validator("last_modified", mode="before")
     @classmethod
     def _norm_dt_field(cls, v):
         return cls.normalize_dt(v)
 
-    last_modified: datetime.datetime = Field(..., description="Timestamp of the last modification of the project.", example="2026-02-21T14:30:00Z")
+    last_modified: datetime.datetime = Field(..., description="Timestamp of the last modification of the project.", examples=["2026-02-21T14:30:00Z"])
 
     @computed_field(description="URI to this project resource")
     @property
@@ -49,9 +51,9 @@ class Project(IRIBaseModel):
 class AllocationEntry(IRIBaseModel):
     """Base class for allocations."""
 
-    allocation: float = Field(..., description="Total allocation amount granted.", example=100000.0)  # how much this allocation can spend
-    usage: float = Field(..., description="Amount of allocation consumed.", example=52342.5)  # how much this allocation has spent
-    unit: AllocationUnitValue = Field(..., description="DOE IRI URN for the allocation unit.", example=AllocationUnit.node_hours)
+    allocation: float = Field(..., description="Total allocation amount granted.", examples=[100000.0])  # how much this allocation can spend
+    usage: float = Field(..., description="Amount of allocation consumed.", examples=[52342.5])  # how much this allocation has spent
+    unit: AllocationUnitValue = Field(..., description="DOE IRI URN for the allocation unit.")
 
 
 class AllocationPeriod(IRIBaseModel):
@@ -60,12 +62,12 @@ class AllocationPeriod(IRIBaseModel):
     start: datetime.datetime | None = Field(
         default=None,
         description="Time at which the allocation becomes valid. Omitted when the facility does not report a start time.",
-        example="2026-01-01T00:00:00Z",
+        examples=["2026-01-01T00:00:00Z"],
     )
     end: datetime.datetime | None = Field(
         default=None,
         description="Time at which the allocation stops being valid. Omitted when the facility does not report an end time. When both start and end are present, end is not earlier than start.",
-        example="2026-12-31T23:59:59Z",
+        examples=["2026-12-31T23:59:59Z"],
     )
 
     @field_validator("start", "end", mode="before")
@@ -88,7 +90,7 @@ class ProjectAllocation(AllocationPeriod):
     """
 
     # how much this allocation can spend
-    id: str = Field(..., description="Unique identifier of the project allocation.", example="alloc-001")
+    id: str = Field(..., description="Unique identifier of the project allocation.", examples=["alloc-001"])
     project_id: str = Field(exclude=True, description="Internal identifier of the associated project.")
     capability_id: str = Field(exclude=True, description="Internal identifier of the associated capability.")
     entries: list[AllocationEntry] = Field(..., description="Allocation entries describing usage and limits.")
@@ -120,7 +122,7 @@ class ProjectAllocation(AllocationPeriod):
 class WhoAmI(IRIBaseModel):
     """The authenticated caller's username"""
 
-    username: str = Field(..., description="Unique identifier of the authenticated user.", example="user-123")
+    username: str = Field(..., description="Unique identifier of the authenticated user.", examples=["user-123"])
 
 
 class UserAllocation(AllocationPeriod):
@@ -129,10 +131,10 @@ class UserAllocation(AllocationPeriod):
     This allocation is a piece of the project's allocation.
     """
 
-    id: str = Field(..., description="Unique identifier of the user allocation.", example="user-alloc-42")
+    id: str = Field(..., description="Unique identifier of the user allocation.", examples=["user-alloc-42"])
     project_id: str = Field(exclude=True, description="Internal identifier of the associated project.")
     project_allocation_id: str = Field(exclude=True, description="Internal identifier of the associated project allocation.")
-    user_id: str = Field(..., description="Identifier of the user receiving this allocation.", example="user-123")
+    user_id: str = Field(..., description="Identifier of the user receiving this allocation.", examples=["user-123"])
     entries: list[AllocationEntry] = Field(..., description="Allocation entries describing usage and limits.")
 
     @computed_field(description="URI of the associated project allocation")
