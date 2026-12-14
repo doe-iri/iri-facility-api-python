@@ -25,9 +25,9 @@ class StorageIntent(str, Enum):
 
 class AccessPermissions(BaseModel):
     """POSIX-style access permissions for a storage location."""
-    read: bool = Field(..., description="Read permission", example=True)
-    write: bool = Field(..., description="Write permission", example=True)
-    execute: bool = Field(..., description="Execute/traverse permission", example=True)
+    read: bool = Field(..., description="Read permission", examples=[True])
+    write: bool = Field(..., description="Write permission", examples=[True])
+    execute: bool = Field(..., description="Execute/traverse permission", examples=[True])
 
 
 class StorageInstance(BaseModel):
@@ -37,32 +37,32 @@ class StorageInstance(BaseModel):
     logical_name: LogicalName = Field(
         ...,
         description="Logical filesystem tier name",
-        example="scratch",
+        examples=["scratch"],
     )
     path: str = Field(
         ...,
         description="Absolute resolved path for this user at the resource",
-        example="/scratch/project/username",
+        examples=["/scratch/project/username"],
     )
     filesystem: str | None = Field(
         default=None,
         description="Underlying filesystem type or label",
-        example="lustre-scratch",
+        examples=["lustre-scratch"],
     )
     performance_tier: str | None = Field(
         default=None,
         description="Performance tier classification (high / medium / low / tape)",
-        example="high",
+        examples=["high"],
     )
     purge_policy_days: int | None = Field(
         default=None,
         description="Days of inactivity before automatic purge; None means no purge policy",
-        example=30,
+        examples=[30],
     )
     shared: bool = Field(
         default=False,
         description="True if the path is shared across multiple users or projects",
-        example=False,
+        examples=[False],
     )
     access: AccessPermissions = Field(
         ...,
@@ -91,20 +91,20 @@ class AccessEndpoint(BaseModel):
     A single data access endpoint for a storage resource.
     Protocol-specific connection fields are present only for the relevant protocol.
     """
-    id: str = Field(..., description="Unique identifier for this access endpoint", example="00000000-0000-0000-0000-000000000000")
+    id: str = Field(..., description="Unique identifier for this access endpoint", examples=["00000000-0000-0000-0000-000000000000"])
     resource_id: str = Field(..., description="ID of the storage resource this endpoint belongs to")
     protocol: AccessProtocol = Field(..., description="Data access protocol")
-    display_name: Optional[str] = Field(default=None, description="Human-readable name for this endpoint", example="Globus endpoint example")
-    description: Optional[str] = Field(default=None, description="Additional information about this endpoint, such as access prerequisites", example="Join the facility Globus group before use")
-    auth_type: str = Field(..., description="Authentication mechanism required to use this endpoint", example="globus")
+    display_name: Optional[str] = Field(default=None, description="Human-readable name for this endpoint", examples=["Globus endpoint example"])
+    description: Optional[str] = Field(default=None, description="Additional information about this endpoint, such as access prerequisites", examples=["Join the facility Globus group before use"])
+    auth_type: str = Field(..., description="Authentication mechanism required to use this endpoint", examples=["globus"])
     capabilities: list[AccessCapability] = Field(..., description="Supported data operations")
     # Globus-specific
-    endpoint_id: Optional[str] = Field(default=None, description="Globus endpoint UUID (Globus only)", example="00000000-0000-0000-0000-000000000000")
-    uri: Optional[str] = Field(default=None, description="Full Globus URI (Globus only)", example="globus://00000000-0000-0000-0000-000000000000/")
-    root_path: Optional[str] = Field(default=None, description="Root path within the endpoint (Globus only)", example="/")
+    endpoint_id: Optional[str] = Field(default=None, description="Globus endpoint UUID (Globus only)", examples=["00000000-0000-0000-0000-000000000000"])
+    uri: Optional[str] = Field(default=None, description="Full Globus URI (Globus only)", examples=["globus://00000000-0000-0000-0000-000000000000/"])
+    root_path: Optional[str] = Field(default=None, description="Root path within the endpoint (Globus only)", examples=["/"])
     # XRootD-specific
-    endpoint: Optional[str] = Field(default=None, description="XRootD server address (XRootD only)", example="root://endpoint.example/")
+    endpoint: Optional[str] = Field(default=None, description="XRootD server address (XRootD only)", examples=["root://endpoint.example/"])
     # S3-specific
-    bucket: Optional[str] = Field(default=None, description="S3 bucket name (S3 only)", example="bucket-example")
-    region: Optional[str] = Field(default=None, description="AWS region (S3 only)", example="us-east-1")
-    endpoint_url: Optional[str] = Field(default=None, description="S3-compatible endpoint URL for non-AWS providers (S3 only)", example="https://s3.endpoint.example")
+    bucket: Optional[str] = Field(default=None, description="S3 bucket name (S3 only)", examples=["bucket-example"])
+    region: Optional[str] = Field(default=None, description="AWS region (S3 only)", examples=["us-east-1"])
+    endpoint_url: Optional[str] = Field(default=None, description="S3-compatible endpoint URL for non-AWS providers (S3 only)", examples=["https://s3.endpoint.example"])

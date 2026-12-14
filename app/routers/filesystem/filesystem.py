@@ -570,7 +570,7 @@ async def post_upload(
 
     if len(raw_content) > facility_adapter.OPS_SIZE_LIMIT:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="File to upload is too large.",
         )
 
