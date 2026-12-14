@@ -37,8 +37,16 @@ _ASYMMETRIC_ALGORITHMS = frozenset({"RS256", "RS384", "RS512", "ES256", "ES384",
 DEFAULT_REVOCATION_DNSBL_ZONE = "revoked.americansciencecloud.org"
 
 
-class AmscTokenRevokedError(ValueError):
-    """The Keycard's (iss, jti) is published in the AmSC DNSBL: a definitive rejection, not a soft failure."""
+class AmscTokenRejectedError(ValueError):
+    """A Keycard that passed signature, issuer and expiry checks was rejected.
+
+    Final: the caller must not retry the same token on facility-specific auth. Errors raised
+    before the signature check stay plain ValueError, because the token may be a facility token.
+    """
+
+
+class AmscTokenRevokedError(AmscTokenRejectedError):
+    """The Keycard's (iss, jti) is published in the AmSC DNSBL."""
 
 
 def _isittrue(value: str | None) -> bool:
@@ -91,7 +99,7 @@ def _validate_exact_audience(claims: dict) -> None:
     else:
         token_aud = set()
     if not token_aud or not token_aud.issubset(configured):
-        raise ValueError("AmSC token audience is not an exact match for this facility")
+        raise AmscTokenRejectedError("AmSC token audience is not an exact match for this facility")
 
 
 async def _algorithms() -> list[str]:
@@ -248,9 +256,9 @@ async def validate_amsc_token(token: str) -> dict:
     _validate_exact_audience(claims)
 
     if not claims.get("sub"):
-        raise ValueError("AmSC token is missing the required sub (AUID) claim")
+        raise AmscTokenRejectedError("AmSC token is missing the required sub (AUID) claim")
     if not claims.get("amsc_project_context"):
-        raise ValueError("AmSC token is missing the required amsc_project_context claim")
+        raise AmscTokenRejectedError("AmSC token is missing the required amsc_project_context claim")
 
     # Only after the signature check: iss/jti are then trusted, and forged tokens cannot drive DNS lookups.
     if revocation_check_enabled():
@@ -282,7 +290,7 @@ def revocation_dns_name(issuer: str, jti: str, zone: str) -> str:
     """
     host = _issuer_host(issuer)
     if not host:
-        raise ValueError("AmSC token issuer has no hostname; cannot build the revocation lookup key")
+        raise AmscTokenRejectedError("AmSC token issuer has no hostname; cannot build the revocation lookup key")
     digest = hashlib.sha256(f"{host}\0{jti}".encode("utf-8")).hexdigest()
     return f"{digest[:32]}.{digest[32:]}.{zone}"
 
@@ -300,7 +308,7 @@ async def check_amsc_revocation(claims: dict) -> None:
     issuer = claims.get("iss")
     jti = claims.get("jti")
     if not isinstance(issuer, str) or not isinstance(jti, str) or not jti:
-        raise ValueError("AmSC token is missing the iss/jti claims required for the revocation check")
+        raise AmscTokenRejectedError("AmSC token is missing the iss/jti claims required for the revocation check")
     name = revocation_dns_name(issuer, jti, _revocation_zone())
     try:
         answer = await dns.asyncresolver.resolve(name, "TXT", lifetime=_revocation_timeout_seconds())
@@ -322,16 +330,16 @@ async def check_amsc_userinfo(token: str) -> dict:
     """Call the AmSC userinfo endpoint (Ping) to confirm the token is still live."""
     url = await _userinfo_url()
     if not url:
-        raise ValueError("No AmSC userinfo URL available (set AMSC_USERINFO_URL or AMSC_OIDC_DISCOVERY_URL)")
+        raise AmscTokenRejectedError("No AmSC userinfo URL available (set AMSC_USERINFO_URL or AMSC_OIDC_DISCOVERY_URL)")
 
     try:
         async with httpx.AsyncClient(timeout=_userinfo_timeout_seconds()) as client:
             response = await client.get(url, headers={"Authorization": f"Bearer {token}"})
     except httpx.HTTPError as exc:
-        raise ValueError(f"AmSC userinfo check failed: could not reach Ping: {exc}") from exc
+        raise AmscTokenRejectedError(f"AmSC userinfo check failed: could not reach Ping: {exc}") from exc
 
     if response.status_code != 200:
-        raise ValueError(f"AmSC userinfo check failed: Ping returned status {response.status_code}")
+        raise AmscTokenRejectedError(f"AmSC userinfo check failed: Ping returned status {response.status_code}")
 
     try:
         userinfo = response.json()

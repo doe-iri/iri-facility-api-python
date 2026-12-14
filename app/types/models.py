@@ -22,6 +22,6 @@ class Capability(NamedObject):
     def _link_profile(self) -> str | None:
         return PROFILE_ACCOUNT_CAPABILITY
 
-    last_modified: StrictDateTime|None = Field(default=None, description="ISO 8601 timestamp when this object was last modified.", example="2026-02-21T12:00:00Z")
+    last_modified: StrictDateTime|None = Field(default=None, description="ISO 8601 timestamp when this object was last modified.", examples=["2026-02-21T12:00:00Z"])
 
-    units: list[AllocationUnitValue] = Field(..., description="Allocation units supported by this capability", example=[AllocationUnit.node_hours])
+    units: list[AllocationUnitValue] = Field(..., description="Allocation units supported by this capability", examples=[[AllocationUnit.node_hours]])

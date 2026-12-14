@@ -57,7 +57,7 @@ class IRIBaseModel(BaseModel):
 class NamedObject(IRIBaseModel):
     """Base model for named objects."""
 
-    id: str = Field(..., description="The unique identifier for the object. Typically a UUID or URN.", example="urn:iri:object:1234")
+    id: str = Field(..., description="The unique identifier for the object. Typically a UUID or URN.", examples=["urn:iri:object:1234"])
 
     def _self_path(self) -> str:
         raise NotImplementedError
@@ -93,9 +93,9 @@ class NamedObject(IRIBaseModel):
         links.update(self._extra_links())
         return links
 
-    name: str|None = Field(default=None, description="The long name of the object.", example="Facility Cluster")
-    description: str|None = Field(default=None, description="Human-readable description of the object.", example="High-performance compute resource")
-    last_modified: StrictDateTime = Field(..., description="ISO 8601 timestamp when this object was last modified.", example="2026-02-21T12:00:00Z")
+    name: str|None = Field(default=None, description="The long name of the object.", examples=["Facility Cluster"])
+    description: str|None = Field(default=None, description="Human-readable description of the object.", examples=["High-performance compute resource"])
+    last_modified: StrictDateTime = Field(..., description="ISO 8601 timestamp when this object was last modified.", examples=["2026-02-21T12:00:00Z"])
 
     @classmethod
     def find_by_id(cls, items, id_, allow_name: bool = False):
