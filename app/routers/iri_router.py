@@ -103,7 +103,21 @@ class IriRouter(APIRouter):
             if amsc_auth.enabled():
                 try:
                     amsc_claims = await self.get_amsc_info(token)
-                    user_id = await self.adapter.get_current_user_amsc(token, ip_address, amsc_claims)
+                except amsc_auth.AmscTokenRejectedError:
+                    raise
+                except Exception as amsc_exc:
+                    # Not a valid AmSC token (bad signature, other issuer, expired...): it may be a facility token.
+                    logging.getLogger().exception("AmSC error:", exc_info=amsc_exc)
+                    exc_msg = f"AmSC authentication failed: {str(amsc_exc)}. || "
+                else:
+                    # A validly signed AmSC token that maps to no local user is rejected outright.
+                    # Retrying it on facility auth would bypass the project mapping and allowed_sub.
+                    try:
+                        user_id = await self.adapter.get_current_user_amsc(token, ip_address, amsc_claims)
+                    except Exception as exc:
+                        raise amsc_auth.AmscTokenRejectedError(str(exc)) from exc
+                    if not user_id:
+                        raise amsc_auth.AmscTokenRejectedError("no local user is mapped to this AmSC token")
                     logging.getLogger().info(
                         "AmSC authenticated request: sub=%s amsc_project_context=%s jti=%s name=%s email=%s -> local_user=%s",
                         amsc_claims.get("sub"),
@@ -113,15 +127,11 @@ class IriRouter(APIRouter):
                         amsc_claims.get("amsc_email"),
                         user_id,
                     )
-                except amsc_auth.AmscTokenRevokedError:
-                    raise
-                except Exception as amsc_exc:
-                    logging.getLogger().exception("AmSC error:", exc_info=amsc_exc)
-                    exc_msg = f"AmSC authentication failed: {str(amsc_exc)}. || "
             if not user_id:
                 user_id = await self.adapter.get_current_user(token, ip_address)
-        except amsc_auth.AmscTokenRevokedError as exc:
+        except amsc_auth.AmscTokenRejectedError as exc:
             # Definitive verdict on a validly signed AmSC token: never let the facility fallback accept it.
+            logging.getLogger().warning("AmSC token rejected: %s", exc)
             raise HTTPException(status_code=401, detail=f"AmSC authentication failed: {exc}") from exc
         except Exception as exc:
             logging.getLogger().exception("Facility Specific auth failed: ", exc_info=exc)
