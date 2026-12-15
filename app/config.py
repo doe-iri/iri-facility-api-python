@@ -74,7 +74,7 @@ OTLP_HEADERS = {"authorization": OTLP_AUTHORIZATION} if OTLP_AUTHORIZATION else 
 OTLP_INSECURE_RAW = os.environ.get("OTLP_INSECURE")
 if OTLP_INSECURE_RAW is None and OPENTELEMETRY_ENABLED:
     raise ValueError("OTLP_INSECURE variable is required when OPENTELEMETRY_ENABLED is 'true'")
-OTLP_INSECURE = OTLP_INSECURE_RAW.lower() == "true"
+OTLP_INSECURE = OTLP_INSECURE_RAW is not None and OTLP_INSECURE_RAW.lower() == "true"
 OTEL_SAMPLE_RATE = float(os.environ.get("OTEL_SAMPLE_RATE", "0.2"))
 OTEL_TRACES_ENABLED = os.environ.get("OTEL_TRACES_ENABLED", "true").lower() == "true"
 OTEL_METRICS_ENABLED = os.environ.get("OTEL_METRICS_ENABLED", "true").lower() == "true"
