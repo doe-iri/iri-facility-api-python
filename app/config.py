@@ -70,7 +70,7 @@ OPENTELEMETRY_DEBUG = os.environ.get("OPENTELEMETRY_DEBUG", "false").lower() == 
 OTEL_SERVICE_NAME = os.environ.get("OTEL_SERVICE_NAME", "iri-facility-api")
 OTLP_ENDPOINT = os.environ.get("OTLP_ENDPOINT", "")
 OTLP_AUTHORIZATION = os.environ.get("OTLP_AUTHORIZATION", "")
-OTLP_HEADERS = {"Authorization": OTLP_AUTHORIZATION} if OTLP_AUTHORIZATION else {}
+OTLP_HEADERS = {"authorization": OTLP_AUTHORIZATION} if OTLP_AUTHORIZATION else {}
 OTLP_INSECURE = os.environ.get("OTLP_INSECURE", "false").lower() == "true"
 OTEL_SAMPLE_RATE = float(os.environ.get("OTEL_SAMPLE_RATE", "0.2"))
 OTEL_TRACES_ENABLED = os.environ.get("OTEL_TRACES_ENABLED", "true").lower() == "true"
