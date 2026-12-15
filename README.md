@@ -69,7 +69,7 @@ The API supports OpenTelemetry for distributed tracing and metrics. Traces and m
 | `OTEL_TRACES_ENABLED` | `true` | Enable trace export. Only takes effect when `OPENTELEMETRY_ENABLED=true`. |
 | `OTEL_METRICS_ENABLED` | `true` | Enable metric export. Only takes effect when `OPENTELEMETRY_ENABLED=true`. |
 | `OTLP_ENDPOINT` | `""` | gRPC endpoint for the OTLP collector (e.g. `http://otel-collector:4317`). When empty, telemetry is printed to the console. |
-| `OTLP_INSECURE` | `true` | Sets whether the connection to the OTLP collector is insecure (un-encrypted) . `true` for HTTP, `false` for HTTPS. |
+| `OTLP_INSECURE` | `true` | Sets whether the connection to the OTLP collector is insecure (un-encrypted). `true` for HTTP, `false` for HTTPS. |
 | `OTLP_AUTHORIZATION` | `""` | Authentication header value for OTLP collector connections, such as 'Bearer your-token' and 'ApiKey your-api-key'. |
 | `OPENTELEMETRY_DEBUG` | `false` | Sets trace sample rate to 100% (overrides `OTEL_SAMPLE_RATE`). |
 | `OTEL_SAMPLE_RATE` | `0.2` | Trace sampling rate (0.0 to 1.0). Ignored when `OPENTELEMETRY_DEBUG=true`. |
