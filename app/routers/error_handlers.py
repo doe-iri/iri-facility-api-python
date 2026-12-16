@@ -19,11 +19,11 @@ from ..request_context import external_origin
 
 class Problem(BaseModel):
     model_config = ConfigDict(extra="allow", json_schema_extra={"description": 'Error structure for REST interface based on RFC 9457, "Problem Details for HTTP APIs."'})
-    type: str = Field(..., description="A URI reference that identifies the problem type.", example="https://example.com/notFound", json_schema_extra={"format": "uri", "default": "about:blank"})
-    status: int = Field(..., ge=100, le=599, description="The HTTP status code for this occurrence.", example=404)
-    title: str|None = Field(default=None, description="Short human-readable summary.", example="Not Found")
-    detail: str|None = Field(default=None, description="Human-readable explanation.", example="Descriptive text.")
-    instance: str = Field(..., description="A URI reference identifying this occurrence.", example=f"http://localhost/{config.API_URL}/resource/123")
+    type: str = Field(..., description="A URI reference that identifies the problem type.", examples=["https://example.com/notFound"], json_schema_extra={"format": "uri", "default": "about:blank"})
+    status: int = Field(..., ge=100, le=599, description="The HTTP status code for this occurrence.", examples=[404])
+    title: str|None = Field(default=None, description="Short human-readable summary.", examples=["Not Found"])
+    detail: str|None = Field(default=None, description="Human-readable explanation.", examples=["Descriptive text."])
+    instance: str = Field(..., description="A URI reference identifying this occurrence.", examples=[f"http://localhost/{config.API_URL}/resource/123"])
 
 
 def allowed_methods_for_path(app: FastAPI, path: str) -> list[str]:
@@ -330,6 +330,7 @@ DEFAULT_RESPONSES = {
     400: {
         "description": "Invalid request parameters",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_400}},
     },
     401: {
         "description": "Unauthorized",
@@ -340,15 +341,18 @@ DEFAULT_RESPONSES = {
             }
         },
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_401}},
 
     },
     403: {
         "description": "Forbidden",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_403}},
     },
     404: {
         "description": "Not Found",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_404}},
     },
     405: {
         "description": "Method Not Allowed",
@@ -359,30 +363,37 @@ DEFAULT_RESPONSES = {
             }
         },
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_405}},
     },
     409: {
         "description": "Conflict",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_409}},
     },
     422: {
         "description": "Unprocessable Entity",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_422}},
     },
     500: {
         "description": "Internal Server Error",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_500}},
     },
     501: {
         "description": "Not Implemented",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_501}},
     },
     503: {
         "description": "Service Unavailable",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_503}},
     },
     504: {
         "description": "Gateway Timeout",
         "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_504}},
     },
     304: {"description": "Not Modified"},
 }

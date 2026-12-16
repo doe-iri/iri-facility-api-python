@@ -34,6 +34,9 @@ from app.routers.task import task
 
 configure_logging(config.LOG_LEVEL)
 
+# Room for multipart boundaries and part headers around an OPS_SIZE_LIMIT upload.
+MULTIPART_OVERHEAD_BYTES = 64 * 1024
+
 # ------------------------------------------------------------------
 # OpenTelemetry Configuration
 # ------------------------------------------------------------------
@@ -69,6 +72,9 @@ async def _lifespan(app: FastAPI):
 APP = FastAPI(
     servers=[{"url": config.API_URL_ROOT}],
     lifespan=_lifespan,
+    # FastAPI reads the request body before auth dependencies run, so this cap is
+    # what bounds anonymous uploads. File upload is the largest legitimate body.
+    max_body_size=filesystem.facility_adapter.OPS_SIZE_LIMIT + MULTIPART_OVERHEAD_BYTES,
     openapi_tags=config.OPENAPI_TAGS,
     **config.API_CONFIG,
 )

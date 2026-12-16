@@ -11,16 +11,16 @@ class Site(NamedObject):
     def _self_path(self) -> str:
         return f"/facility/sites/{self.id}"
 
-    short_name: str|None = Field(default=None, description="Common or short name of the Site.", example="DOE Site")
-    operating_organization: str|None = Field(..., description="Organization operating the Site.", example="Department of Energy Facility")
-    country_name: str|None = Field(default=None, description="Country name of the Location.", example="United States")
-    locality_name: str|None = Field(default=None, description="City or locality name of the Location.", example="Science City")
-    state_or_province_name: str|None = Field(default=None, description="State or province name of the Location.", example="US State")
-    street_address: str|None = Field(default=None, description="Street address of the Location.", example="1 Science Pkwy")
-    unlocode: str|None = Field(default=None, description="United Nations trade and transport location code.", example="US000")
-    altitude: float|None = Field(default=None, description="Altitude of the Location.", example=1.0)
-    latitude: float|None = Field(default=None, description="Latitude of the Location.", example=10.0)
-    longitude: float|None = Field(default=None, description="Longitude of the Location.", example=-100.0)
+    short_name: str|None = Field(default=None, description="Common or short name of the Site.", examples=["DOE Site"])
+    operating_organization: str|None = Field(..., description="Organization operating the Site.", examples=["Department of Energy Facility"])
+    country_name: str|None = Field(default=None, description="Country name of the Location.", examples=["United States"])
+    locality_name: str|None = Field(default=None, description="City or locality name of the Location.", examples=["Science City"])
+    state_or_province_name: str|None = Field(default=None, description="State or province name of the Location.", examples=["US State"])
+    street_address: str|None = Field(default=None, description="Street address of the Location.", examples=["1 Science Pkwy"])
+    unlocode: str|None = Field(default=None, description="United Nations trade and transport location code.", examples=["US000"])
+    altitude: float|None = Field(default=None, description="Altitude of the Location.", examples=[1.0])
+    latitude: float|None = Field(default=None, description="Latitude of the Location.", examples=[10.0])
+    longitude: float|None = Field(default=None, description="Longitude of the Location.", examples=[-100.0])
     resource_ids: list[str] = Field(default_factory=list, exclude=True)
 
     @computed_field(description="URIs of Resources hosted at this Site.")
@@ -53,9 +53,9 @@ class Facility(NamedObject):
     def _self_path(self) -> str:
         return "/facility"
 
-    short_name: str|None = Field(default=None, description="Common or short name of the Facility.", example="DOE Facility")
-    organization_name: str|None = Field(default=None, description="Operating organization's name.", example="Department of Energy Facility")
-    support_uri: HttpUrl|None = Field(default=None, description="Link to facility support portal.", example="https://support.example-facility.org")
+    short_name: str|None = Field(default=None, description="Common or short name of the Facility.", examples=["DOE Facility"])
+    organization_name: str|None = Field(default=None, description="Operating organization's name.", examples=["Department of Energy Facility"])
+    support_uri: HttpUrl|None = Field(default=None, description="Link to facility support portal.", examples=["https://support.example-facility.org"])
     site_ids: list[str] = Field(default_factory=list, exclude=True)
 
     @computed_field(description="URIs of associated Sites.")

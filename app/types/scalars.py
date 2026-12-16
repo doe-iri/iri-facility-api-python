@@ -38,7 +38,7 @@ class StrictHTTPBool:
 
     @classmethod
     def __get_pydantic_json_schema__(cls, schema, handler):
-        return {"type": "boolean", "description": "Strict boolean. Only true/false allowed (bool or string).", "example": True}
+        return {"type": "boolean", "description": "Strict boolean. Only true/false allowed (bool or string).", "examples": [True]}
 
 
 # -----------------------------------------------------------------------
@@ -82,7 +82,7 @@ class StrictDateTime:
 
     @classmethod
     def __get_pydantic_json_schema__(cls, schema, handler):
-        return {"type": "string", "format": "date-time", "description": "Strict ISO8601 datetime. Only valid ISO8601 datetime strings are accepted.", "example": "2026-02-21T12:00:00Z"}
+        return {"type": "string", "format": "date-time", "description": "Strict ISO8601 datetime. Only valid ISO8601 datetime strings are accepted.", "examples": ["2026-02-21T12:00:00Z"]}
 
 
 # -----------------------------------------------------------------------

@@ -79,7 +79,7 @@ class FacilityAdapter(AuthenticatedAdapter):
         pass
 
     @abstractmethod
-    async def upload(self: "FacilityAdapter", resource: status_models.Resource, user: User, path: str, content: str) -> filesystem_models.PutFileUploadResponse:
+    async def upload(self: "FacilityAdapter", resource: status_models.Resource, user: User, path: str, content: str, mode: str | None = None) -> filesystem_models.PutFileUploadResponse:
         pass
 
     @abstractmethod
