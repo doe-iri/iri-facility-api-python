@@ -46,7 +46,7 @@ if config.OPENTELEMETRY_ENABLED:
         samplerate = "1.0" if config.OPENTELEMETRY_DEBUG else config.OTEL_SAMPLE_RATE
         tracer_provider = TracerProvider(resource=resource, sampler=ParentBased(TraceIdRatioBased(samplerate)))
         if config.OTLP_ENDPOINT:
-            span_processor = BatchSpanProcessor(OTLPSpanExporter(endpoint=config.OTLP_ENDPOINT, insecure=True))
+            span_processor = BatchSpanProcessor(OTLPSpanExporter(endpoint=config.OTLP_ENDPOINT, insecure=config.OTLP_INSECURE, headers=config.OTLP_HEADERS))
         else:
             span_processor = SimpleSpanProcessor(ConsoleSpanExporter())
         tracer_provider.add_span_processor(span_processor)
@@ -54,7 +54,7 @@ if config.OPENTELEMETRY_ENABLED:
 
     if config.OTEL_METRICS_ENABLED:
         if config.OTLP_ENDPOINT:
-            metric_reader = PeriodicExportingMetricReader(OTLPMetricExporter(endpoint=config.OTLP_ENDPOINT, insecure=True), export_interval_millis=config.OTEL_METRIC_EXPORT_INTERVAL)
+            metric_reader = PeriodicExportingMetricReader(OTLPMetricExporter(endpoint=config.OTLP_ENDPOINT, insecure=config.OTLP_INSECURE, headers=config.OTLP_HEADERS), export_interval_millis=config.OTEL_METRIC_EXPORT_INTERVAL)
         else:
             metric_reader = PeriodicExportingMetricReader(ConsoleMetricExporter(), export_interval_millis=config.OTEL_METRIC_EXPORT_INTERVAL)
         metrics.set_meter_provider(MeterProvider(resource=resource, metric_readers=[metric_reader]))

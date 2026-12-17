@@ -69,6 +69,12 @@ OPENTELEMETRY_ENABLED = os.environ.get("OPENTELEMETRY_ENABLED", "false").lower()
 OPENTELEMETRY_DEBUG = os.environ.get("OPENTELEMETRY_DEBUG", "false").lower() == "true"
 OTEL_SERVICE_NAME = os.environ.get("OTEL_SERVICE_NAME", "iri-facility-api")
 OTLP_ENDPOINT = os.environ.get("OTLP_ENDPOINT", "")
+OTLP_AUTHORIZATION = os.environ.get("OTLP_AUTHORIZATION", "")
+OTLP_HEADERS = {"authorization": OTLP_AUTHORIZATION} if OTLP_AUTHORIZATION else {}
+OTLP_INSECURE_RAW = os.environ.get("OTLP_INSECURE")
+if OTLP_INSECURE_RAW is None and OPENTELEMETRY_ENABLED:
+    raise ValueError("OTLP_INSECURE variable is required when OPENTELEMETRY_ENABLED is 'true'")
+OTLP_INSECURE = OTLP_INSECURE_RAW is not None and OTLP_INSECURE_RAW.lower() == "true"
 OTEL_SAMPLE_RATE = float(os.environ.get("OTEL_SAMPLE_RATE", "0.2"))
 OTEL_TRACES_ENABLED = os.environ.get("OTEL_TRACES_ENABLED", "true").lower() == "true"
 OTEL_METRICS_ENABLED = os.environ.get("OTEL_METRICS_ENABLED", "true").lower() == "true"
@@ -95,6 +101,7 @@ logger.info(f"LOG_LEVEL={LOG_LEVEL}")
 logger.info(f"OPENTELEMETRY_ENABLED={OPENTELEMETRY_ENABLED}")
 logger.info(f"OPENTELEMETRY_DEBUG={OPENTELEMETRY_DEBUG}")
 logger.info(f"OTLP_ENDPOINT={OTLP_ENDPOINT}")
+logger.info(f"OTLP_INSECURE={OTLP_INSECURE}")
 logger.info(f"OTEL_SERVICE_NAME={OTEL_SERVICE_NAME}")
 logger.info(f"OTEL_SAMPLE_RATE={OTEL_SAMPLE_RATE}")
 logger.info(f"OTEL_TRACES_ENABLED={OTEL_TRACES_ENABLED}")
