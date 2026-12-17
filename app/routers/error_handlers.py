@@ -356,6 +356,17 @@ DEFAULT_RESPONSES = {
         "description": "Unprocessable Entity",
         "model": Problem,
     },
+    # Facilities may rate-limit at the API or at a gateway in front of it.
+    429: {
+        "description": "Too Many Requests",
+        "headers": {
+            "Retry-After": {
+                "description": "Delay in seconds or HTTP-date after which the client may retry",
+                "schema": {"type": "string"},
+            }
+        },
+        "model": Problem,
+    },
     500: {
         "description": "Internal Server Error",
         "model": Problem,
