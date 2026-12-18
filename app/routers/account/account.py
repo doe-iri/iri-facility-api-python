@@ -69,7 +69,7 @@ async def whoami(
     request: Request,
     user: User = Depends(router.current_user),
 ) -> models.WhoAmI:
-    return models.WhoAmI(username=user.id)
+    return models.WhoAmI(username=user.username if user.username else user.id)
 
 
 @router.get(
