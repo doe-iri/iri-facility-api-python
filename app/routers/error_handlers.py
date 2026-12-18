@@ -292,6 +292,14 @@ EXAMPLE_422 = {
     "invalid_params": [{"name": "job_spec.executable", "reason": "Executable must be provided"}],
 }
 
+EXAMPLE_429 = {
+    "type": "https://iri.example.com/problems/too-many-requests",
+    "title": "Too Many Requests",
+    "status": 429,
+    "detail": "Per-user rate limit exceeded.",
+    "instance": f"/{config.API_URL}/status/resources",
+}
+
 EXAMPLE_500 = {
     "type": "https://iri.example.com/problems/internal-error",
     "title": "Internal Server Error",
@@ -372,6 +380,18 @@ DEFAULT_RESPONSES = {
         "description": "Unprocessable Entity",
         "model": Problem,
         "content": {"application/json": {"example": EXAMPLE_422}},
+    },
+    # Facilities may rate-limit at the API or at a gateway in front of it.
+    429: {
+        "description": "Too Many Requests",
+        "headers": {
+            "Retry-After": {
+                "description": "Delay in seconds or HTTP-date after which the client may retry",
+                "schema": {"type": "string"},
+            }
+        },
+        "model": Problem,
+        "content": {"application/json": {"example": EXAMPLE_429}},
     },
     500: {
         "description": "Internal Server Error",
