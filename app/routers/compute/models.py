@@ -96,7 +96,7 @@ class JobSpec(IRIBaseModel):
 
 class JobState(str, Enum):
     """
-    from: https://exaworks.org/psij-python/docs/v/0.9.11/_modules/psij/job_state.html#JobState
+    from: https://exaworks.org/psij-python/docs/v/0.9.11/.generated/tree.html#psij.JobState
 
     An enumeration holding the possible job states.
 
