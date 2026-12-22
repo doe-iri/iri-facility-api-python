@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+import hashlib
 import os
 import logging
 import importlib
@@ -31,6 +32,28 @@ def _globus_enabled() -> bool:
     """Globus introspection: on if IRI_AUTH_GLOBUS != off AND GLOBUS_RS_ID/SECRET/SCOPE_SUFFIX configured."""
     return bool(_env_true("IRI_AUTH_GLOBUS", False) and GLOBUS_RS_ID
                 and GLOBUS_RS_SECRET and GLOBUS_RS_SCOPE_SUFFIX)
+
+
+class GlobusTokenRejectedError(Exception):
+    """Globus introspection reported the token active, but a later check or the user mapping failed."""
+
+
+def _log_auth_failure(request: Request, ip_address: str | None, token: str, reason: str):
+    """Log who sent a rejected token: client IP, method, path, User-Agent and a token fingerprint.
+
+    The fingerprint is a SHA-256 prefix, enough to tell repeat senders apart
+    without writing a usable credential to the log.
+    """
+    logging.getLogger().warning(
+        "Auth rejected: %s %s from %s ua=%r token=sha256:%s len=%d: %s",
+        request.method,
+        request.url.path,
+        ip_address,
+        request.headers.get("user-agent", "")[:200],
+        hashlib.sha256(token.encode()).hexdigest()[:12],
+        len(token),
+        reason,
+    )
 
 
 def get_client_ip(request: Request) -> str | None:
@@ -107,32 +130,35 @@ class IriRouter(APIRouter):
         if not introspect.get("active"):
             raise Exception("Inactive token")
 
+        # From here on the token is one Globus issued for this resource server.
+        # A failed check is final: the facility validators must not get a second try.
+
         # Check exp (expiration time) claim
         exp = introspect.get("exp")
         if exp and time.time() >= exp:
-            raise Exception("Token has expired")
+            raise GlobusTokenRejectedError("Token has expired")
 
         # Check nbf (not before) claim
         nbf = introspect.get("nbf")
         if nbf and time.time() < nbf:
-            raise Exception("Token not yet valid")
+            raise GlobusTokenRejectedError("Token not yet valid")
 
         # Check if token has the required IRI scope
         token_scope = introspect.get("scope", "").split()
         GLOBUS_SCOPE = f"https://auth.globus.org/scopes/{GLOBUS_RS_ID}/{GLOBUS_RS_SCOPE_SUFFIX}"
         if GLOBUS_SCOPE not in token_scope:
-            raise Exception(f"Token missing required scope: {GLOBUS_SCOPE}")
+            raise GlobusTokenRejectedError(f"Token missing required scope: {GLOBUS_SCOPE}")
 
         session_info = introspect.get("session_info")
 
         if not session_info:
-            raise Exception("No recent login was found in the token (missing session_info). "
-                            "Please re-authenticate to obtain a valid session.")
+            raise GlobusTokenRejectedError("No recent login was found in the token (missing session_info). "
+                                           "Please re-authenticate to obtain a valid session.")
 
         authentications = session_info.get("authentications")
         if not authentications:
-            raise Exception("No recent login was found in the token (empty session_info.authentications). "
-                            "Please re-authenticate to obtain a valid session.")
+            raise GlobusTokenRejectedError("No recent login was found in the token (empty session_info.authentications). "
+                                           "Please re-authenticate to obtain a valid session.")
 
         return introspect
 
@@ -149,22 +175,34 @@ class IriRouter(APIRouter):
         globus_introspect = None
         exc_msg = ""
 
-        if not user_id and _globus_enabled():
-            try:
-                globus_introspect = await self.get_globus_info(token)
-                user_id = await self.adapter.get_current_user_globus(token, ip_address, globus_introspect)
-            except Exception as globus_exc:
-                logging.getLogger().exception("Globus auth error:", exc_info=globus_exc)
-                exc_msg += f"Globus authentication failed: {str(globus_exc)}. || "
-                globus_introspect = None
-
-        if not user_id:
-            try:
+        try:
+            if _globus_enabled():
+                try:
+                    globus_introspect = await self.get_globus_info(token)
+                except GlobusTokenRejectedError:
+                    raise
+                except Exception as globus_exc:
+                    # Inactive, unknown to this resource server, or introspection itself failed:
+                    # it may still be a facility token.
+                    logging.getLogger().exception("Globus auth error:", exc_info=globus_exc)
+                    exc_msg = f"Globus authentication failed: {str(globus_exc)}. || "
+                else:
+                    try:
+                        user_id = await self.adapter.get_current_user_globus(token, ip_address, globus_introspect)
+                    except Exception as exc:
+                        raise GlobusTokenRejectedError(str(exc)) from exc
+                    if not user_id:
+                        raise GlobusTokenRejectedError("no local user is mapped to this Globus token")
+            if not user_id:
                 user_id = await self.adapter.get_current_user(token, ip_address)
-            except Exception as exc:
-                logging.getLogger().exception("Facility Specific auth failed: ", exc_info=exc)
-                exc_msg += f"Facility Specific authentication failed: {str(exc)}"
-                raise HTTPException(status_code=401, detail=exc_msg) from exc
+        except GlobusTokenRejectedError as exc:
+            _log_auth_failure(request, ip_address, token, f"Globus: {exc}")
+            raise HTTPException(status_code=401, detail=f"Globus authentication failed: {exc}") from exc
+        except Exception as exc:
+            logging.getLogger().exception("Facility Specific auth failed: ", exc_info=exc)
+            exc_msg += f"Facility Specific authentication failed: {str(exc)}"
+            _log_auth_failure(request, ip_address, token, exc_msg)
+            raise HTTPException(status_code=401, detail=exc_msg) from exc
 
         if not user_id:
             raise HTTPException(status_code=403, detail="Authentication succeeded but no user ID was identified. Contact Facility Admin.")
