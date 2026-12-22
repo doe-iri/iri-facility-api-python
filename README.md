@@ -8,7 +8,7 @@ See it live:
    - API requests: https://api.iri.nersc.gov/api/v2/
 - ALCF instance:
    - API docs: https://api.alcf.anl.gov
-   - API requests: https://api.alcf.anl.gov/api/v1/
+   - API requests: https://api.alcf.anl.gov/api/v2/facility
 - ESnet instance: https://iri-dev.ppg.es.net
 
 ## Prerequisites
@@ -54,10 +54,34 @@ If using docker (see next section), your dockerfile could extend this reference 
 
 ### Environment variables
 
-- `API_URL_ROOT`: the base url when constructing links returned by the api (eg.: https://iri.myfacility.com)
+- `API_URL_ROOT`: the base url when constructing links returned by the api (eg.: `https://iri.myfacility.com`)
 - `API_PREFIX`: the path prefix where the api is hosted. Defaults to `/`. (eg.: `/api`)
 - `API_URL`: the path to the api itself. Defaults to `api/v2`.
 - `OPENAPI_TAGS`: optional JSON array of OpenAPI tag metadata. Defaults to `null` (`None`).
+
+Links to data, created by this api, will concatenate these values producing links, eg: `https://iri.myfacility.com/my_api_prefix/my_api_url/projects/123`
+
+- `OPS_SIZE_LIMIT`: largest file, in bytes, that `filesystem/upload`, `view` and `download` handle. Defaults to 5 MiB. It also sets the request body limit for every endpoint (`OPS_SIZE_LIMIT` + 64 KiB for multipart overhead), which applies before authentication; larger bodies get a 413.
+
+- `IRI_API_PARAMS`: as described above, this is a way to customize the API meta-data
+- `IRI_API_ADAPTER_*`: these values specify the business logic for the per-api-group implementation of a facility_adapter. For example: `IRI_API_ADAPTER_status=myfacility.MyFacilityStatusAdapter` would load the implementation of the `app.routers.status.facility_adapter.FacilityAdapter` abstract class to handle the `status` business logic for your facility.
+
+  The full list of router adapters and the abstract base class each must implement:
+
+  | Variable | Mounted at | Abstract base class your adapter must subclass |
+  |---|---|---|
+  | `IRI_API_ADAPTER_facility`   | `/facility/...`   | [`app.routers.facility.facility_adapter.FacilityAdapter`](app/routers/facility/facility_adapter.py) |
+  | `IRI_API_ADAPTER_status`     | `/status/...`     | [`app.routers.status.facility_adapter.FacilityAdapter`](app/routers/status/facility_adapter.py) |
+  | `IRI_API_ADAPTER_account`    | `/account/...`    | [`app.routers.account.facility_adapter.FacilityAdapter`](app/routers/account/facility_adapter.py) |
+  | `IRI_API_ADAPTER_compute`    | `/compute/...`    | [`app.routers.compute.facility_adapter.FacilityAdapter`](app/routers/compute/facility_adapter.py) |
+  | `IRI_API_ADAPTER_filesystem` | `/filesystem/...` | [`app.routers.filesystem.facility_adapter.FacilityAdapter`](app/routers/filesystem/facility_adapter.py) |
+  | `IRI_API_ADAPTER_storage`    | `/storage/...`    | [`app.routers.storage.facility_adapter.FacilityAdapter`](app/routers/storage/facility_adapter.py) |
+  | `IRI_API_ADAPTER_task`       | `/task/...`       | [`app.routers.task.facility_adapter.FacilityAdapter`](app/routers/task/facility_adapter.py) |
+
+  Each value is a `module.path.ClassName` string. The demo adapter's `demo_adapter.combined.DemoAdapter` (from the `examples/demo-adapter` submodule) implements all of them and is what `make dev` wires up by default. A router whose `IRI_API_ADAPTER_*` is not set is hidden from the API at startup; if `IRI_SHOW_MISSING_ROUTES=true` an unconfigured router instead fails fast at startup (the framework has no built-in fallback adapter).
+
+- `IRI_SHOW_MISSING_ROUTES`: by default (`false`), api groups without an `IRI_API_ADAPTER_*` environment variable are silently hidden, so a facility can expose only the groups it implements. If set to `true`, an unconfigured group instead makes startup fail fast, surfacing the missing adapter as a configuration error rather than silently dropping the route.
+
 ### OpenTelemetry
 
 The API supports OpenTelemetry for distributed tracing and metrics. Traces and metrics can be independently enabled or disabled.
@@ -91,29 +115,6 @@ OPENTELEMETRY_ENABLED=true OTEL_TRACES_ENABLED=false
 # Debug mode: 100% sampling, console output
 OPENTELEMETRY_ENABLED=true OPENTELEMETRY_DEBUG=true
 ```
-
-Links to data, created by this api, will concatenate these values producing links, eg: `https://iri.myfacility.com/my_api_prefix/my_api_url/projects/123`
-
-- `OPS_SIZE_LIMIT`: largest file, in bytes, that `filesystem/upload`, `view` and `download` handle. Defaults to 5 MiB. It also sets the request body limit for every endpoint (`OPS_SIZE_LIMIT` + 64 KiB for multipart overhead), which applies before authentication; larger bodies get a 413.
-
-- `IRI_API_PARAMS`: as described above, this is a way to customize the API meta-data
-- `IRI_API_ADAPTER_*`: these values specify the business logic for the per-api-group implementation of a facility_adapter. For example: `IRI_API_ADAPTER_status=myfacility.MyFacilityStatusAdapter` would load the implementation of the `app.routers.status.facility_adapter.FacilityAdapter` abstract class to handle the `status` business logic for your facility.
-
-  The full list of router adapters and the abstract base class each must implement:
-
-  | Variable | Mounted at | Abstract base class your adapter must subclass |
-  |---|---|---|
-  | `IRI_API_ADAPTER_facility`   | `/facility/...`   | [`app.routers.facility.facility_adapter.FacilityAdapter`](app/routers/facility/facility_adapter.py) |
-  | `IRI_API_ADAPTER_status`     | `/status/...`     | [`app.routers.status.facility_adapter.FacilityAdapter`](app/routers/status/facility_adapter.py) |
-  | `IRI_API_ADAPTER_account`    | `/account/...`    | [`app.routers.account.facility_adapter.FacilityAdapter`](app/routers/account/facility_adapter.py) |
-  | `IRI_API_ADAPTER_compute`    | `/compute/...`    | [`app.routers.compute.facility_adapter.FacilityAdapter`](app/routers/compute/facility_adapter.py) |
-  | `IRI_API_ADAPTER_filesystem` | `/filesystem/...` | [`app.routers.filesystem.facility_adapter.FacilityAdapter`](app/routers/filesystem/facility_adapter.py) |
-  | `IRI_API_ADAPTER_storage`    | `/storage/...`    | [`app.routers.storage.facility_adapter.FacilityAdapter`](app/routers/storage/facility_adapter.py) |
-  | `IRI_API_ADAPTER_task`       | `/task/...`       | [`app.routers.task.facility_adapter.FacilityAdapter`](app/routers/task/facility_adapter.py) |
-
-  Each value is a `module.path.ClassName` string. The demo adapter's `demo_adapter.combined.DemoAdapter` (from the `examples/demo-adapter` submodule) implements all of them and is what `make dev` wires up by default. A router whose `IRI_API_ADAPTER_*` is not set is hidden from the API at startup; if `IRI_SHOW_MISSING_ROUTES=true` an unconfigured router instead fails fast at startup (the framework has no built-in fallback adapter).
-
-- `IRI_SHOW_MISSING_ROUTES`: by default (`false`), api groups without an `IRI_API_ADAPTER_*` environment variable are silently hidden, so a facility can expose only the groups it implements. If set to `true`, an unconfigured group instead makes startup fail fast, surfacing the missing adapter as a configuration error rather than silently dropping the route.
 
 ### Facility-specific authentication
 
@@ -155,7 +156,7 @@ Only a token that fails the signature, issuer or expiry check falls back to faci
 | `AMSC_USERINFO_VALIDATION_ENABLED` | `false` | When `true`, every AmSC-authenticated request also calls the userinfo endpoint (Ping) with the caller's token to catch revocation that offline JWT validation cannot see. Fail-closed: if Ping is unreachable or rejects the token, the request is denied. |
 | `AMSC_USERINFO_URL` | _(derived from discovery)_ | Explicit userinfo endpoint, overrides the discovery endpoint. |
 | `AMSC_USERINFO_TIMEOUT_SECONDS` | `5` | Timeout for the discovery endpoint fetch and the userinfo call. |
-| `AMSC_PROJECT_MAPPING_FILE` | _(required when enabled)_ | Path to a JSON file mapping each AmSC `amsc_project_context` this facility has provisioned to a local facility username. See [`examples/demo-adapter/amsc_project_mapping.json`](examples/demo-adapter/amsc_project_mapping.json) for the format. Each entry must be an object `{"local_user": "<user>", "allowed_sub": ["<AUID>", ...]}` (a bare username string is rejected); when `allowed_sub` is present, only those token `sub` values may use the project (an empty list admits nobody), and when it is absent any `sub` carrying the project is accepted. An `amsc_project_context` with no entry, or a `sub` not in `allowed_sub`, is a 401, not a silent fallback. |
+| `AMSC_PROJECT_MAPPING_FILE` | _(required when enabled)_ | Path to a JSON file mapping each AmSC `amsc_project_context` this facility has provisioned to a local facility username. See the demo adapter's [`amsc_project_mapping.json`](https://github.com/doe-iri/iri-facility-api-demo-adapter/blob/main/amsc_project_mapping.json) (checked out at `examples/demo-adapter/amsc_project_mapping.json`) for the format. Each entry must be an object `{"local_user": "<user>", "allowed_sub": ["<AUID>", ...]}` (a bare username string is rejected); when `allowed_sub` is present, only those token `sub` values may use the project (an empty list admits nobody), and when it is absent any `sub` carrying the project is accepted. An `amsc_project_context` with no entry, or a `sub` not in `allowed_sub`, is a 401, not a silent fallback. |
 
 Startup fails fast with a clear error if `AMSC_TOKEN_ENABLED=true` but required configuration is missing.
 
